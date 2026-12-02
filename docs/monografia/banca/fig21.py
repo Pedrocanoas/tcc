@@ -19,13 +19,13 @@ def wrap(text,**kw):
         if cur and width(' '.join(cur+[w]),**kw)>tw: lines.append(cur); cur=[w]
         else: cur.append(w)
     lines.append(cur); return lines
-blocks=[('Legenda genérica, no estilo do Flickr30K e do COCO','“Uma mão segura um livro azul sobre modelagem com UML diante de uma parede clara.”','#eaf1fb','#2a6fd6'),
+blocks=[('Legenda gerada pelo BLIP original, treinado com o COCO','“a book with a hand holding it in front of it”|Tradução: “um livro com uma mão segurando-o à frente”','#eaf1fb','#2a6fd6'),
 ('Descrição do estado de conservação, escrita pelo vendedor','“Brochura. Muito bem conservado, com mínimos sinais de uso. Apresenta apenas um pequeno rabisco na capa, feito à caneta e bordas levemente amareladas, tanto na parte de cima como embaixo. Páginas claras e limpas. Sem anotações, sem carimbos, sem grifos. Foto original.”','#fdf0e9','#e8692e')]
 ax=fig.add_axes([0,0,pw/FW,1]); ax.imshow(cap); ax.axis('off')
 tx=fig.add_axes([(pw+gap)/FW,0,bw/FW,1]); tx.axis('off'); tx.set_xlim(0,bw); tx.set_ylim(0,FH)
 tl=[wrap(t,fontweight='bold') for t,_,_,_ in blocks]
-bl=[wrap(b) for _,b,_,_ in blocks]
-cont=[len(a)*lh+0.10+len(b)*lh for a,b in zip(tl,bl)]
+bl=[sum([wrap(p)+[None] for p in b.split('|')],[])[:-1] for _,b,_,_ in blocks]
+cont=[len(a)*lh+0.10+sum(lh if L else 0.08 for L in b) for a,b in zip(tl,bl)]
 vgap=0.24
 extra=(FH-2*inner-vgap-sum(cont)-4*pad)/2
 print('extra',extra)
@@ -38,8 +38,9 @@ for (t,b,fc,ec),a,bb,c in zip(blocks,tl,bl,cont):
         tx.text(x0,yy,' '.join(L),fontweight='bold',va='top',fontsize=fs); yy-=lh
     yy-=0.10
     for i,L in enumerate(bb):
-        if i==len(bb)-1 or len(L)==1:
-            tx.text(x0,yy,' '.join(L),va='top',fontsize=fs)
+        if L is None: yy-=0.08; continue
+        if i==len(bb)-1 or bb[i+1] is None or len(L)==1:
+            tx.text(x0,yy,' '.join(L),va='top',fontsize=fs,fontstyle='italic' if L[0]=='“a' else 'normal')
         else:
             ws=[width(w) for w in L]; g=(tw-sum(ws))/(len(L)-1); xx=x0
             for w,wd in zip(L,ws):
